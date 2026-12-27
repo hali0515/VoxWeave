@@ -1,0 +1,10 @@
+{"action":"create","at":"2026-09-23T01:00:00Z","identity":"v000000000001","scope":"Show A"}
+{"action":"enroll","at":"2026-09-23T01:00:00Z","episode":"ep01","exemplar":"x00000001","identity":"v000000000001","scope":"Show A","space":"redimnet2-b6-vb2-vox2-cnc2-lm-f6a8041df3fb"}
+{"action":"create","at":"2026-09-23T01:00:00Z","identity":"v000000000002"}
+{"action":"enroll","at":"2026-09-23T01:00:00Z","exemplar":"x00000002","identity":"v000000000002","space":"redimnet2-b6-vb2-vox2-cnc2-lm-f6a8041df3fb"}
+{"action":"create","at":"2026-09-23T01:00:00Z","identity":"v000000000003","scope":"Show A"}
+{"action":"enroll","at":"2026-09-23T01:00:00Z","episode":"ep01","exemplar":"x00000003","identity":"v000000000003","scope":"Show A","space":"redimnet2-b6-vb2-vox2-cnc2-lm-f6a8041df3fb"}
+{"action":"enroll","at":"2026-09-23T02:00:00Z","episode":"ep02","exemplar":"x00000004","identity":"v000000000001","scope":"Show B","space":"redimnet2-b6-vb2-vox2-cnc2-lm-f6a8041df3fb"}
+{"action":"enroll","at":"2026-09-23T03:00:00Z","episode":"ep03","exemplar":"x00000005","identity":"v000000000003","scope":"Show A","space":"anime-va-ecapa-gn-c5820b9dbbf7"}
+{"action":"rename","at":"2026-09-23T04:00:00Z","identity":"v000000000001"}
+{"action":"forget","at":"2026-09-23T05:00:00Z","exemplars":{"redimnet2-b6-vb2-vox2-cnc2-lm-f6a8041df3fb":1},"identity":"v000000000002"}
