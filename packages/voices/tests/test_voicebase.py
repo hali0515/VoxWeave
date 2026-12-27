@@ -5,7 +5,7 @@ from datetime import datetime, timedelta, timezone
 
 import pytest
 
-from voxweave import voicebase
+from voxweave_voices import voicebase
 
 
 def _unit(dim=16, index=0):

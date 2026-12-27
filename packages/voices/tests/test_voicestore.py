@@ -7,7 +7,7 @@ from pathlib import Path
 
 import pytest
 
-from voxweave import voicebase, voicestore
+from voxweave_voices import voicebase, voicestore
 
 NOW = "2026-08-27T05:00:00Z"
 

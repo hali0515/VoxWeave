@@ -14,7 +14,7 @@ from dataclasses import asdict
 import numpy as np
 import pytest
 
-from voxweave import speakercluster as vp
+from voxweave_voices import speakercluster as vp
 
 DIM = 16
 

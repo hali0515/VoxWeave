@@ -200,7 +200,7 @@ include = ["voxweave*"]
 "voxweave.vendor.speechbrain_ecapa" = ["LICENSE"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "packages/voices/tests"]
 markers = [
     "real_voiceprint_prefetch: run the real voiceprint checkpoint prefetch instead of the offline no-op (tests/conftest.py)",
 ]
