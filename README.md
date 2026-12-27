@@ -4,11 +4,12 @@
 
 # VoxWeave
 
-**BGM-robust AI subtitle generator for anime, film, and clips.**
+**Local AI subtitles for video and meetings.**
 
-Vocal separation and song-skip so ASR never hallucinates on background music, OP/ED, or
-insert songs. Local-first Qwen3 ASR, word-level forced alignment, speaker labels, and
-edit-and-resync — CJK-aware.
+Anime, film, and clips: vocal separation and song-skip keep background music, OP/ED, and
+insert songs out of the ASR. Meetings and interviews: speaker diarization and a naming page
+put each person's name on their lines. Local-first Qwen3 ASR, word-level forced alignment,
+and edit-and-resync — CJK-aware.
 
 [![CI](https://github.com/hali0515/VoxWeave/actions/workflows/ci.yml/badge.svg)](https://github.com/hali0515/VoxWeave/actions/workflows/ci.yml)
 [![PyPI](https://img.shields.io/pypi/v/voxweave)](https://pypi.org/project/voxweave/)
@@ -109,38 +110,65 @@ your GPU backend, and ONNX providers. The default pipeline fits in about 8 GB of
 
 ## Quickstart
 
+VoxWeave has two main uses. Both write `<stem>.vtt` (timestamped, editable) and `<stem>.json`
+(word-level timings) next to the input file.
+
+### Subtitles for video
+
+For anime, film, and clips. Run it on the video; nothing else is required:
+
 ```bash
-# Transcribe a video (or a batch of episodes) to timestamped VTT + JSON
+# Transcribe one episode, or a batch
 voxweave episode.mkv
 voxweave ep01.mkv ep02.mkv ep03.mkv --skip-existing
-
-# Opt in to speaker diarization (requires gated-model access; see Setup)
-voxweave interview.mkv --diarize
-
-# Stay on the older 3.1 pipeline if that is the gate you have accepted
-voxweave interview.mkv --diarize --diarize-model 3.1
-
-# ...edit episode.vtt by hand (fix wording, line breaks)...
-
-# Re-align the edited text against the original audio
-voxweave align episode.vtt
-
-# Optionally translate the aligned subtitles to Chinese
-voxweave translate episode.vtt --target zh
 ```
 
-### Recipes
+By default VoxWeave removes the background music before ASR and skips songs (OP/ED, insert
+songs). Choose how music is handled with these flags:
 
-**A meeting or interview recording**, with named speakers in the subtitles. Audio files work
-as well as video. When the background is clean, `--no-separate` skips the vocal separator.
-Bound the speaker count if you know it: `--max-speakers` is the best lever against one person
-being split into two (see [Transcribe](https://github.com/hali0515/VoxWeave/blob/main/docs/commands.md#transcribe)).
+| Source                                         | Command                              | What happens                                              |
+| ---------------------------------------------- | ------------------------------------ | --------------------------------------------------------- |
+| Speech over music (anime, film)                | `voxweave episode.mkv`               | Separate vocals, skip songs. The default.                 |
+| You also want the song lyrics                  | `voxweave episode.mkv --keep-lyrics` | Transcribe songs too; sung cues are wrapped in `♪ ... ♪`. |
+| Clean speech, no music (lectures, screencasts) | `voxweave lecture.mp4 --no-separate` | Skip vocal separation; faster and needs less VRAM.        |
+
+Then fix the text if needed and ship it:
 
 ```bash
-voxweave meeting.m4a --no-separate --diarize --max-speakers 4
+# Edit episode.vtt by hand (wording, line breaks), then re-derive the timing from the audio
+voxweave align episode.vtt
 
-# Listen to each speaker, type a name, press Save.
-voxweave speakers serve meeting.m4a
+# Translate, then add as a soft track or burn into the picture
+voxweave translate episode.vtt --target zh
+voxweave pack episode.zh.vtt           # soft track, stream copy
+voxweave burn episode.zh.vtt           # hard subtitles
+```
+
+### Meetings and interviews
+
+For recordings where you want to know who said what. Audio files work as well as video.
+Speaker labels need the `[diarize]` extra and a Hugging Face token (see
+[Speaker models](https://github.com/hali0515/VoxWeave/blob/main/docs/speakers.md#speaker-models)).
+
+```bash
+# 1. Transcribe and split by speaker
+voxweave meeting.m4a --diarize
+
+# 2. Open the speaker page: listen to each speaker, type a name, press Save
+voxweave speakers meeting.vtt
+```
+
+Each Save re-renders `meeting.vtt` with the names as `<v Name>` voice tags, so there is no
+separate render step. Saving leaves the VTT unchanged if you edited its text or timing by
+hand; edit after naming, or run `voxweave render meeting.vtt` to overwrite your edits with
+the named layout.
+
+Useful flags for the first step:
+
+```bash
+voxweave meeting.m4a --diarize --no-separate     # clean room audio: skip vocal separation
+voxweave meeting.m4a --diarize --max-speakers 4  # known head count: stops one person being split in two
+voxweave meeting.m4a --diarize --voiceprints     # enables "Split this speaker" and the voice library
 ```
 
 <p align="center">
@@ -150,60 +178,38 @@ voxweave speakers serve meeting.m4a
 <sub>Fig. 2. Naming speakers. Each Save re-renders the VTT; the dashed boxes are the optional
 voice library, which suggests the names again in later recordings.</sub>
 
-Each Save re-renders `meeting.vtt` with the names as `<v Name>` voice tags. If two people
-share one speaker card, use **Split this speaker**; it needs `--voiceprints` on the first run
-(see [Label speakers](https://github.com/hali0515/VoxWeave/blob/main/docs/speakers.md#label-speakers)).
-
-**A recurring group** (a weekly meeting, a show with a fixed cast). Name people once, and
-later recordings suggest the names:
+**A recurring meeting.** Name people once, store them in the voice library, and later
+recordings suggest the names:
 
 ```bash
-voxweave week1.m4a --no-separate --diarize --voiceprints
-voxweave speakers serve week1.m4a      # name and Save
+voxweave week1.m4a --diarize --voiceprints
+voxweave speakers week1.vtt            # name and Save
 voxweave speakers enroll week1.m4a     # store the names in the voice library
 
-voxweave week2.m4a --no-separate --diarize --voiceprints
-voxweave speakers serve week2.m4a      # names are suggested; check them, then Save
+voxweave week2.m4a --diarize --voiceprints
+voxweave speakers week2.vtt            # names are suggested; check them, then Save
 ```
 
-**Anime or film with music.** The default pipeline separates vocals and skips OP/ED and
-insert songs, so no flags are needed:
-
-```bash
-voxweave episode.mkv
-voxweave episode.mkv --diarize         # add speaker labels
-```
-
-**Fix the text, keep the timing.** Edit `episode.vtt` by hand, then re-align:
-
-```bash
-voxweave align episode.vtt
-```
-
-**Ship the result:**
-
-```bash
-voxweave translate episode.vtt --target zh
-voxweave pack episode.zh.vtt           # soft track, stream copy
-voxweave burn episode.zh.vtt           # hard subtitles
-```
+If two people share one speaker card, use **Split this speaker** on the page (needs
+`--voiceprints` on the first run; see
+[Label speakers](https://github.com/hali0515/VoxWeave/blob/main/docs/speakers.md#label-speakers)).
 
 ## Commands
 
-| Command                                                 | What it does                                                                                                 |
-| ------------------------------------------------------- | ------------------------------------------------------------------------------------------------------------ |
+| Command                                                 | What it does                                                                                                           |
+| ------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------------- |
 | `voxweave <media> [<media>...]`                         | Transcribe one or more files: separate vocals, skip songs, ASR, align, split into cues (`<stem>.vtt` + `<stem>.json`). |
-| `voxweave speakers serve <media>`                       | Open the page where you name the speakers; each Save re-renders the VTT.                                     |
-| `voxweave speakers enroll <media>`                      | Store the named voices in the shared voice library.                                                          |
-| `voxweave align <vtt>`                                  | Re-derive timestamps from the audio after you edit the text.                                                 |
-| `voxweave render <media>`                               | Re-split cues from the saved JSON, without any model.                                                        |
-| `voxweave correct <vtt>`                                | Optional LLM pass that fixes obvious ASR errors before alignment.                                            |
-| `voxweave translate <subtitle> --target zh`             | Whole-episode translation; the cue count stays the same.                                                     |
-| `voxweave export <subtitle> --to srt`                   | Convert between VTT, SRT and ASS.                                                                            |
-| `voxweave pack <subtitle>` / `voxweave burn <subtitle>` | Add subtitles to the media as tracks, or burn them into the picture.                                         |
-| `voxweave doctor`                                       | Check `ffmpeg`, GPU backend, ONNX providers, config syntax, and Hugging Face auth.                           |
-| `voxweave models`                                       | List model licenses and cache status, pre-download weights (`pull`), or reclaim disk space (`clean`).        |
-| `voxweave config` / `voxweave completions <shell>`      | Inspect resolved settings and config path, or print tab-completion scripts (`bash`, `zsh`, `fish`).          |
+| `voxweave speakers <vtt or media>`                      | Open the page where you name the speakers; each Save re-renders the VTT.                                               |
+| `voxweave speakers enroll <media>`                      | Store the named voices in the shared voice library.                                                                    |
+| `voxweave align <vtt>`                                  | Re-derive timestamps from the audio after you edit the text.                                                           |
+| `voxweave render <media>`                               | Re-split cues from the saved JSON, without any model.                                                                  |
+| `voxweave correct <vtt>`                                | Optional LLM pass that fixes obvious ASR errors before alignment.                                                      |
+| `voxweave translate <subtitle> --target zh`             | Whole-episode translation; the cue count stays the same.                                                               |
+| `voxweave export <subtitle> --to srt`                   | Convert between VTT, SRT and ASS.                                                                                      |
+| `voxweave pack <subtitle>` / `voxweave burn <subtitle>` | Add subtitles to the media as tracks, or burn them into the picture.                                                   |
+| `voxweave doctor`                                       | Check `ffmpeg`, GPU backend, ONNX providers, config syntax, and Hugging Face auth.                                     |
+| `voxweave models`                                       | List model licenses and cache status, pre-download weights (`pull`), or reclaim disk space (`clean`).                  |
+| `voxweave config` / `voxweave completions <shell>`      | Inspect resolved settings and config path, or print tab-completion scripts (`bash`, `zsh`, `fish`).                    |
 
 Options and details: [Commands](https://github.com/hali0515/VoxWeave/blob/main/docs/commands.md).
 
