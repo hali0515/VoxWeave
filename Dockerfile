@@ -29,6 +29,7 @@ COPY --from=uv /uv /uvx /usr/local/bin/
 WORKDIR /tmp/voxweave-src
 COPY pyproject.toml README.md LICENSE THIRD_PARTY_NOTICES.md MANIFEST.in overrides.txt ./
 COPY voxweave ./voxweave
+COPY packages ./packages
 
 RUN uv tool install \
         --python 3.12 \
