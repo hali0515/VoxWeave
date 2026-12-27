@@ -38,7 +38,7 @@ Run these checks before opening a pull request:
 make lint
 make lint-check
 
-# 2. Static type check (pyright basic mode on voxweave/, zero errors)
+# 2. Static type check (pyright basic mode on voxweave/ and packages/voices/, zero errors)
 make typecheck
 
 # 3. Unit and contract test suite (offline, models mocked)
@@ -73,6 +73,7 @@ uv run --extra cuda python scripts/p6_oracle_release_refresh.py
 ## Codebase conventions
 
 - **Keep CLI startup fast**: `voxweave --help`, `--version`, `doctor`, `config`, `models list`, `completions`, and `render` must not import heavy ML libraries (`torch`, `torchaudio`, `qwen_asr`, `mlx_audio`, `faster_whisper`, `pyannote.audio`) at module import time. Keep heavy imports lazy inside execution paths.
+- **Voice library package**: `packages/voices` (`voxweave_voices`) must keep working with numpy alone, because other programs install just that directory. The old paths (`voxweave.voicelibrary`, `voxweave.fsio`, ...) are the same module objects. Its `README.md` has the rules for changing the library's file format.
 - **Module and function size**: Keep production Python files under 1,500 lines and functions focused (aim for under 150 lines). Extract cohesive CLI subcommands into `voxweave/cli_*.py` modules when `cli.py` grows.
 - **stdout vs stderr**: Reserve `stdout` for primary machine-readable deliverables (output file paths or `--json` payloads). Route progress bars, Rich panels, warnings, and logs through `voxweave.ui` (`stderr`).
 - **Configuration precedence**: CLI flag -> `VOXWEAVE_*` environment variable -> `voxweave.conf` -> built-in default. Never write secrets (`hf_token`, API keys) into logs, `--json` output, or config templates.

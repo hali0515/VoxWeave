@@ -46,7 +46,7 @@ jobs:
         run: uv run --extra cuda --extra diarize pyright
 
       - name: Test
-        run: env -u TZ -u PYTHONHASHSEED LC_ALL=C.UTF-8 uv run --extra cuda --extra diarize pytest tests/ -q
+        run: env -u TZ -u PYTHONHASHSEED LC_ALL=C.UTF-8 uv run --extra cuda --extra diarize pytest tests/ packages/voices/tests/ -q
 
   # Cross-platform and multi-Python compatibility matrix: verifies that the
   # universal lockfile resolves, typechecks, and passes unit tests across
@@ -84,7 +84,7 @@ jobs:
         run: uv run --extra ${{ matrix.variant }} --extra diarize pyright
 
       - name: Test
-        run: env -u TZ -u PYTHONHASHSEED LC_ALL=C.UTF-8 uv run --extra ${{ matrix.variant }} --extra diarize pytest tests/ -q
+        run: env -u TZ -u PYTHONHASHSEED LC_ALL=C.UTF-8 uv run --extra ${{ matrix.variant }} --extra diarize pytest tests/ packages/voices/tests/ -q
 
   # The segmentation ruler measures output *quality* against the recorded
   # baseline (calibration/segmentation/baseline.json). Three gates are

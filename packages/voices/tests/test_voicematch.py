@@ -4,7 +4,7 @@ import copy
 
 import pytest
 
-from voxweave import config, voicebase, voicematch, voicestore
+from voxweave_voices import voicebase, voicematch, voicespaces, voicestore
 
 NOW = "2026-08-27T05:00:00Z"
 
@@ -419,16 +419,16 @@ def _mismatch(episode_provenance, store_provenance):
 
 def test_default_flip_mismatch_names_both_models_and_the_way_back():
     store_provenance = _provenance()
-    store_provenance["diarization_model"] = config.LEGACY_DIARIZE_MODEL
+    store_provenance["diarization_model"] = voicespaces.LEGACY_DIARIZE_MODEL
     episode_provenance = copy.deepcopy(store_provenance)
-    episode_provenance["diarization_model"] = config.DEFAULT_DIARIZE_MODEL
+    episode_provenance["diarization_model"] = voicespaces.DEFAULT_DIARIZE_MODEL
     episode_provenance["embedding_checkpoint"] = "blob-789"
 
     detail = _mismatch(episode_provenance, store_provenance)
 
     assert "compatibility differs" in detail
-    assert config.LEGACY_DIARIZE_MODEL in detail
-    assert config.DEFAULT_DIARIZE_MODEL in detail
+    assert voicespaces.LEGACY_DIARIZE_MODEL in detail
+    assert voicespaces.DEFAULT_DIARIZE_MODEL in detail
     assert "blob-456" in detail and "blob-789" in detail
     assert "--diarize-model 3.1" in detail
     assert '[diarize].model = "3.1"' in detail
@@ -437,9 +437,9 @@ def test_default_flip_mismatch_names_both_models_and_the_way_back():
 
 def test_unresolved_compatibility_keeps_its_own_wording():
     store_provenance = _provenance()
-    store_provenance["diarization_model"] = config.LEGACY_DIARIZE_MODEL
+    store_provenance["diarization_model"] = voicespaces.LEGACY_DIARIZE_MODEL
     episode_provenance = copy.deepcopy(store_provenance)
-    episode_provenance["diarization_model"] = config.DEFAULT_DIARIZE_MODEL
+    episode_provenance["diarization_model"] = voicespaces.DEFAULT_DIARIZE_MODEL
     episode_provenance["embedding_dim"] = "unresolved"
 
     detail = _mismatch(episode_provenance, store_provenance)
@@ -452,14 +452,14 @@ def test_unresolved_compatibility_keeps_its_own_wording():
 
 def test_recovery_hint_only_points_back_from_the_new_default():
     store_provenance = _provenance()
-    store_provenance["diarization_model"] = config.DEFAULT_DIARIZE_MODEL
+    store_provenance["diarization_model"] = voicespaces.DEFAULT_DIARIZE_MODEL
     episode_provenance = copy.deepcopy(store_provenance)
-    episode_provenance["diarization_model"] = config.LEGACY_DIARIZE_MODEL
+    episode_provenance["diarization_model"] = voicespaces.LEGACY_DIARIZE_MODEL
 
     detail = _mismatch(episode_provenance, store_provenance)
 
-    assert config.DEFAULT_DIARIZE_MODEL in detail
-    assert config.LEGACY_DIARIZE_MODEL in detail
+    assert voicespaces.DEFAULT_DIARIZE_MODEL in detail
+    assert voicespaces.LEGACY_DIARIZE_MODEL in detail
     assert "--diarize-model" not in detail
 
 
@@ -566,7 +566,7 @@ def _decoupled(**changes):
 @pytest.mark.parametrize(
     "changes",
     [
-        {"diarization_model": config.LEGACY_DIARIZE_MODEL},
+        {"diarization_model": voicespaces.LEGACY_DIARIZE_MODEL},
         {"outer_config_sha256": "unresolved"},
         {"pyannote_version": "5.0.0"},
         {"torch_version": "3.0.0"},
@@ -699,9 +699,9 @@ def test_legacy_store_against_decoupled_run_names_both_spaces_and_the_way_back()
 def test_legacy_31_store_against_decoupled_run_also_names_the_diarizer_way_back():
     store_provenance = {
         **copy.deepcopy(LEGACY_SEPARATED),
-        "diarization_model": config.LEGACY_DIARIZE_MODEL,
+        "diarization_model": voicespaces.LEGACY_DIARIZE_MODEL,
     }
-    episode_provenance = _decoupled(diarization_model=config.DEFAULT_DIARIZE_MODEL)
+    episode_provenance = _decoupled(diarization_model=voicespaces.DEFAULT_DIARIZE_MODEL)
 
     detail = _mismatch(episode_provenance, store_provenance)
 
@@ -738,17 +738,15 @@ def test_decoupled_audio_difference_is_reported_without_a_model_hint():
 
 
 def test_threshold_defaults_follow_the_embedding_space():
-    from voxweave import voiceembed
-
     assert voicematch.threshold_defaults(None) == (0.45, 0.05)
     assert voicematch.threshold_defaults(LEGACY_SEPARATED) == (0.45, 0.05)
     assert voicematch.threshold_defaults(_decoupled()) == (
-        voiceembed.REDIMNET2_B6.suggest,
-        voiceembed.REDIMNET2_B6.margin,
+        voicespaces.REDIMNET2_B6.suggest,
+        voicespaces.REDIMNET2_B6.margin,
     )
     assert voicematch.threshold_defaults(
         _decoupled(embedding_model="anime-va-ecapa-gn")
-    ) == (voiceembed.ANIME_VA.suggest, voiceembed.ANIME_VA.margin)
+    ) == (voicespaces.ANIME_VA.suggest, voicespaces.ANIME_VA.margin)
     assert voicematch.threshold_defaults(
         _decoupled(embedding_model="future-embedder")
     ) == (0.45, 0.05)
@@ -773,21 +771,19 @@ def test_environment_thresholds_still_win_over_embedder_defaults():
 
 
 def test_global_suggest_follows_the_space_and_is_never_looser_than_tier_one():
-    from voxweave import voiceembed
-
     anime = _decoupled(embedding_model="anime-va-ecapa-gn")
     assert voicematch.global_suggest_default(None) == voicematch.DEFAULT_GLOBAL_SUGGEST
     assert voicematch.global_suggest_default(LEGACY_SEPARATED) == (
         voicematch.DEFAULT_GLOBAL_SUGGEST
     )
     assert voicematch.global_suggest_default(_decoupled()) == (
-        voiceembed.REDIMNET2_B6.global_suggest
+        voicespaces.REDIMNET2_B6.global_suggest
     )
     assert (
-        voicematch.global_suggest_default(anime) == voiceembed.ANIME_VA.global_suggest
+        voicematch.global_suggest_default(anime) == voicespaces.ANIME_VA.global_suggest
     )
     assert voicematch.parse_global_suggest({}, provenance=anime, suggest=0.35) == (
-        voiceembed.ANIME_VA.global_suggest
+        voicespaces.ANIME_VA.global_suggest
     )
     env = {voicematch.ENV_GLOBAL_SUGGEST: "0.8"}
     assert voicematch.parse_global_suggest(env, provenance=anime, suggest=0.35) == 0.8

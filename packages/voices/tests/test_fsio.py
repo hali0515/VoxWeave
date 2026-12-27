@@ -10,7 +10,7 @@ import time
 
 import pytest
 
-from voxweave import fsio
+from voxweave_voices import fsio
 
 
 @pytest.fixture

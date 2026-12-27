@@ -14,6 +14,12 @@ import tomllib
 from collections.abc import Callable
 from pathlib import Path
 
+from voxweave_voices.voicespaces import (
+    COMMUNITY_DIARIZE_MODEL,
+    DEFAULT_DIARIZE_MODEL,
+    LEGACY_DIARIZE_MODEL,
+)
+
 log = logging.getLogger("voxweave")
 
 # Built-in defaults (backend.ASR_MODEL falls back to DEFAULT_ASR_MODEL).
@@ -44,12 +50,9 @@ DEFAULT_TRANSLATE_WINDOW_CUES = 100
 # the 3.1 pipeline stays selectable via the "3.1" alias and keeps its own
 # LEGACY constant because the pyannote-4 fail-closed guard for an unverified
 # 3.1 plan is keyed on this id (PLDA suppression itself is keyed on plan shape).
-# Both pipelines are separately gated on Hugging Face; every module that needs
-# either id binds these constants instead of repeating the string, so flipping
-# the default cannot leave a value-coincidence literal behind.
-COMMUNITY_DIARIZE_MODEL = "pyannote/speaker-diarization-community-1"
-LEGACY_DIARIZE_MODEL = "pyannote/speaker-diarization-3.1"
-DEFAULT_DIARIZE_MODEL = COMMUNITY_DIARIZE_MODEL
+# Both pipelines are separately gated on Hugging Face. The ids themselves and
+# the choice of default are in voxweave_voices.voicespaces, because the voice
+# library needs them too; every other module binds these constants.
 DIARIZE_MODEL_ALIASES = {
     "3.1": LEGACY_DIARIZE_MODEL,
     "community-1": COMMUNITY_DIARIZE_MODEL,

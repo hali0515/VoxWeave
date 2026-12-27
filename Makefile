@@ -86,7 +86,7 @@ dev:
 # Unit tests (no network). --extra $(VARIANT) --extra diarize keeps this hermetic on a
 # fresh clone. Pins LC_ALL=C.UTF-8 with TZ and PYTHONHASHSEED unset to match CI.
 test:
-	env -u TZ -u PYTHONHASHSEED LC_ALL=C.UTF-8 uv run --extra $(VARIANT) --extra diarize pytest tests/ -v
+	env -u TZ -u PYTHONHASHSEED LC_ALL=C.UTF-8 uv run --extra $(VARIANT) --extra diarize pytest tests/ packages/voices/tests/ -v
 
 # Lint / format (project-wide; rules and the vendor exclusion come from [tool.ruff] in
 # pyproject.toml). Ruff is pinned so a release that changes its style cannot turn untouched

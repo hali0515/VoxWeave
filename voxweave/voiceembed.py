@@ -42,14 +42,16 @@ from voxweave.voicebase import (
     Phase2DataError,
     validate_vector,
 )
+from voxweave_voices import voicespaces
+from voxweave_voices.voicespaces import ALIASES, AUTO, LANE_DECOUPLED, PYANNOTE
 
 log = logging.getLogger("voxweave")
 
 SAMPLE_RATE = 16_000
 ENV_MODEL = "VOXWEAVE_VOICEPRINT_MODEL"
 
-# Provenance values of the decoupled lane (voicematch fingerprints them).
-LANE_DECOUPLED = "decoupled"
+# Provenance value of the decoupled lane, next to LANE_DECOUPLED (voicematch
+# fingerprints both).
 CENTROID_RECIPE = "centroid-v1"
 
 # centroid-v1 recipe. Kept together because the recipe id above names exactly
@@ -91,7 +93,9 @@ class EmbedderSpec:
     ``suggest``/``margin`` are the matching defaults for that space;
     ``global_suggest`` is the stricter bar for voices enrolled under another
     scope of the global voice library (see voicematch.DEFAULT_GLOBAL_SUGGEST
-    for why it must be stricter). ``size`` is the pinned checkpoint's exact
+    for why it must be stricter). The name and the three bars come from
+    ``voxweave_voices.voicespaces``, which the voice library reads without
+    this module. ``size`` is the pinned checkpoint's exact
     byte count: a file of any other size is refused before a single byte of it
     is read.
     """
@@ -126,7 +130,7 @@ class EmbedderSpec:
 class LegacyLane:
     """Sentinel for the legacy lane: voiceprints from the diarization pipeline."""
 
-    name: str = "pyannote"
+    name: str = PYANNOTE
 
 
 LEGACY = LegacyLane()
@@ -147,14 +151,14 @@ def _load_anime_va(checkpoint: object) -> tuple[Any, int]:
 # ReDimNet2-B6 trained on VoxBlink2 + VoxCeleb2 + CN-Celeb2, large-margin
 # fine-tuned.
 REDIMNET2_B6 = EmbedderSpec(
-    name="redimnet2-b6-vb2-vox2-cnc2-lm",
+    name=voicespaces.REDIMNET2_B6.name,
     languages=None,
     embedding_dim=192,
     sample_rate=SAMPLE_RATE,
     min_seconds=1.0,
-    suggest=0.45,  # provisional: calibrate with scripts/calibrate_voiceprints.py
-    margin=0.05,  # provisional: calibrate with scripts/calibrate_voiceprints.py
-    global_suggest=0.60,  # provisional: calibrate
+    suggest=voicespaces.REDIMNET2_B6.suggest,
+    margin=voicespaces.REDIMNET2_B6.margin,
+    global_suggest=voicespaces.REDIMNET2_B6.global_suggest,
     sha256="287365f6f485b19e65e5176554f8f7123bfa8d85185f3d2c040eab51acec9868",
     size=51_152_991,
     filename="b6-vb2+vox2+cnc2_v0-lm.pt",
@@ -170,16 +174,14 @@ REDIMNET2_B6 = EmbedderSpec(
 
 # Anime voice-actor ECAPA-TDNN (GroupNorm), Japanese only.
 ANIME_VA = EmbedderSpec(
-    name="anime-va-ecapa-gn",
+    name=voicespaces.ANIME_VA.name,
     languages=("ja",),
     embedding_dim=192,
     sample_rate=SAMPLE_RATE,
     min_seconds=1.0,
-    # The model card warns that same-speaker cosines run lower than other
-    # models', hence the lower bar.
-    suggest=0.35,  # provisional: calibrate with scripts/calibrate_voiceprints.py
-    margin=0.05,  # provisional: calibrate with scripts/calibrate_voiceprints.py
-    global_suggest=0.50,  # provisional: calibrate
+    suggest=voicespaces.ANIME_VA.suggest,
+    margin=voicespaces.ANIME_VA.margin,
+    global_suggest=voicespaces.ANIME_VA.global_suggest,
     sha256="41d5ad6b5c758a03e46ab53388f42394f40bf115aa9d9df25d4adff6e21072ef",
     size=83_136_305,
     filename="embedding_model.pth",
@@ -192,14 +194,7 @@ ANIME_VA = EmbedderSpec(
 EMBEDDERS: dict[str, EmbedderSpec] = {
     spec.name: spec for spec in (REDIMNET2_B6, ANIME_VA)
 }
-AUTO = "auto"
-# Short names a user types; full spec names are accepted too.
-ALIASES: dict[str, str] = {
-    AUTO: AUTO,
-    "redimnet2": REDIMNET2_B6.name,
-    "anime-va": ANIME_VA.name,
-    "pyannote": LEGACY.name,
-}
+# The short names a user types; full spec names are accepted too.
 CHOICES: tuple[str, ...] = tuple(ALIASES)
 
 

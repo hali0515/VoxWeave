@@ -186,7 +186,9 @@ requires = ["setuptools>=77"]
 build-backend = "setuptools.build_meta"
 
 [tool.setuptools.packages.find]
-where = ["."]
+# packages/voices is also installable on its own (it has its own pyproject.toml);
+# VoxWeave still ships as one wheel that contains it.
+where = [".", "packages/voices"]
 include = ["voxweave*"]
 
 [tool.setuptools.package-data]
@@ -198,7 +200,7 @@ include = ["voxweave*"]
 "voxweave.vendor.speechbrain_ecapa" = ["LICENSE"]
 
 [tool.pytest.ini_options]
-testpaths = ["tests"]
+testpaths = ["tests", "packages/voices/tests"]
 markers = [
     "real_voiceprint_prefetch: run the real voiceprint checkpoint prefetch instead of the offline no-op (tests/conftest.py)",
 ]
@@ -207,8 +209,10 @@ markers = [
 # Production code only: tests are monkeypatch-heavy and would drown the signal.
 # Basic mode, zero errors — the CI gate keeps new type noise from accumulating
 # (warnings were previously unmanaged and the signal had rotted).
-include = ["voxweave"]
+include = ["voxweave", "packages/voices/voxweave_voices"]
 exclude = ["voxweave/vendor"]
+# pyright cannot follow the import hook of the editable install.
+extraPaths = ["packages/voices"]
 typeCheckingMode = "basic"
 venvPath = "."
 venv = ".venv"

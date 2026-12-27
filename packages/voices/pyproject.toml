@@ -1,0 +1,21 @@
+[project]
+name = "voxweave-voices"
+version = "0.1.0"
+description = "VoxWeave's voice library: enrolled speakers on disk, voiceprint matching and speaker clustering."
+requires-python = ">=3.11"
+license = "MIT"
+license-files = ["LICENSE"]
+readme = "README.md"
+authors = [{ name = "Hao Li" }]
+# Keep it at this: whoever installs the package alone gets no torch and no model.
+dependencies = ["numpy>=1.26"]
+
+[project.urls]
+Repository = "https://github.com/hali0515/VoxWeave"
+
+[build-system]
+requires = ["setuptools>=77"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["voxweave_voices"]
